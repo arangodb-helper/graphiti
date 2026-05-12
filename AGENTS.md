@@ -18,5 +18,49 @@ Python code uses 4-space indentation, 100-character lines, and prefers single qu
 ## Testing Guidelines
 Author tests alongside features under `tests/`, naming files `test_<feature>.py` and functions `test_<behavior>`. Integration test files use the `_int` suffix (e.g., `test_edge_int.py`, `test_node_int.py`). Use `@pytest.mark.integration` for database-reliant scenarios so CI can gate them; `make test` excludes these by default. Async tests run automatically via `asyncio_mode = auto` in `pytest.ini`. Reproduce regressions with a failing test first and validate fixes via `uv run pytest -k "pattern"`. Start required backing services through `docker-compose.test.yml` when running integration suites locally. The `mcp_server/` has its own separate test suite under `mcp_server/tests/`.
 
+## ArangoDB Driver
+
+The `ArangoDBDriver` is an optional backend for Graphiti that uses ArangoDB 3.12+ instead of Neo4j. It requires the `python-arango-async` package.
+
+**Install the optional dependency:**
+```bash
+pip install graphiti-core[arangodb]
+```
+
+**Basic usage:**
+```python
+from graphiti_core import Graphiti
+from graphiti_core.driver.arangodb_driver import ArangoDBDriver
+
+driver = ArangoDBDriver(
+    url='http://localhost:8529',   # ArangoDB server URL
+    username='root',               # ArangoDB username
+    password='',                   # ArangoDB password (empty = no-auth)
+    database='graphiti',           # Target database (created automatically)
+)
+
+graphiti = Graphiti(driver=driver, llm_client=...)
+await graphiti.build_indices_and_constraints()
+```
+
+**Docker (development/testing):**
+```bash
+# --vector-index=true enables the experimental IVF vector index feature required
+# for similarity search.  Without this flag APPROX_NEAR_COSINE() is unavailable.
+docker run -p 8529:8529 -e ARANGO_NO_AUTH=1 arangodb:3.12 arangod --vector-index=true
+```
+
+**Requirements:**
+- ArangoDB 3.12 or later (required for native vector index support via `APPROX_NEAR_COSINE()`).
+- Start ArangoDB with `--vector-index=true` to enable the IVF vector index feature.
+- The vector index on each collection is created during schema setup but enters an "unusable" state until enough documents are inserted for training; ArangoDB trains it automatically once sufficient data is present.
+- The driver automatically creates all collections, indexes, ArangoSearch views, and the named graph `"graphiti"` on first use.
+
+**Run integration tests:**
+```bash
+docker run -d -p 8529:8529 -e ARANGO_NO_AUTH=1 arangodb:3.12 arangod --vector-index=true
+uv run pytest -m integration tests/test_arangodb_driver_int.py
+```
+
 ## Commit & Pull Request Guidelines
 Commits use an imperative, present-tense summary (for example, `add async cache invalidation`) optionally suffixed with the PR number as seen in history (`(#927)`). Squash fixups and keep unrelated changes isolated. Pull requests should include: a concise description, linked tracking issue, notes about schema or API impacts, and screenshots or logs when behavior changes. Confirm `make lint` and `make test` pass locally, and update docs or examples when public interfaces shift.

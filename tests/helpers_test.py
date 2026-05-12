@@ -65,6 +65,14 @@ if os.getenv('DISABLE_NEPTUNE') is None:
     except ImportError:
         raise
 
+if os.getenv('DISABLE_ARANGODB') is None:
+    try:
+        from graphiti_core.driver.arangodb_driver import ArangoDBDriver
+
+        drivers.append(GraphProvider.ARANGODB)
+    except ImportError:
+        raise
+
 NEO4J_URI = os.getenv('NEO4J_URI', 'bolt://localhost:7687')
 NEO4J_USER = os.getenv('NEO4J_USER', 'neo4j')
 NEO4J_PASSWORD = os.getenv('NEO4J_PASSWORD', 'test')
@@ -79,6 +87,11 @@ NEPTUNE_PORT = os.getenv('NEPTUNE_PORT', 8182)
 AOSS_HOST = os.getenv('AOSS_HOST', None)
 
 KUZU_DB = os.getenv('KUZU_DB', ':memory:')
+
+ARANGODB_URL = os.getenv('ARANGODB_URL', 'http://localhost:8529')
+ARANGODB_USERNAME = os.getenv('ARANGODB_USERNAME', 'root')
+ARANGODB_PASSWORD = os.getenv('ARANGODB_PASSWORD', '')
+ARANGODB_DATABASE = os.getenv('ARANGODB_DATABASE', 'graphiti_test')
 
 group_id = 'graphiti_test_group'
 group_id_2 = 'graphiti_test_group_2'
@@ -109,6 +122,13 @@ def get_driver(provider: GraphProvider) -> GraphDriver:
             port=int(NEPTUNE_PORT),
             aoss_host=AOSS_HOST,
         )
+    elif provider == GraphProvider.ARANGODB:
+        return ArangoDBDriver(
+            url=ARANGODB_URL,
+            username=ARANGODB_USERNAME,
+            password=ARANGODB_PASSWORD,
+            database=ARANGODB_DATABASE,
+        )
     else:
         raise ValueError(f'Driver {provider} not available')
 
@@ -124,6 +144,42 @@ async def graph_driver(request):
         # always called, even if the test fails or raises
         # await clean_up(graph_driver)
         await graph_driver.close()
+
+
+@pytest.fixture
+async def arangodb_driver():
+    """Pytest fixture that creates an ArangoDBDriver for integration tests.
+
+    Yields a connected ``ArangoDBDriver`` pointing at the test ArangoDB
+    instance (configured via ``ARANGODB_URL``, ``ARANGODB_USERNAME``,
+    ``ARANGODB_PASSWORD``, and ``ARANGODB_DATABASE`` environment variables).
+
+    In teardown the test group IDs are wiped so each test starts clean.
+    """
+    import os
+
+    if os.getenv('DISABLE_ARANGODB') is not None:
+        pytest.skip('DISABLE_ARANGODB is set; skipping ArangoDB test')
+
+    try:
+        from graphiti_core.driver.arangodb_driver import ArangoDBDriver as _ArangoDBDriver
+    except ImportError:
+        pytest.skip('python-arango-async is not installed')
+
+    driver = _ArangoDBDriver(
+        url=ARANGODB_URL,
+        username=ARANGODB_USERNAME,
+        password=ARANGODB_PASSWORD,
+        database=ARANGODB_DATABASE,
+    )
+    # Ensure schema is ready before tests run.
+    await driver.build_indices_and_constraints()
+    await clear_data(driver, [group_id, group_id_2])
+    try:
+        yield driver
+    finally:
+        await clear_data(driver, [group_id, group_id_2])
+        await driver.close()
 
 
 embedding_dim = 384

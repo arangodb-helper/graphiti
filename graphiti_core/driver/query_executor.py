@@ -29,6 +29,17 @@ class Transaction(ABC):
     @abstractmethod
     async def run(self, query: str, **kwargs: Any) -> Any: ...
 
+    async def get_collection(self, name: str) -> Any:
+        """Return a native collection handle for the given collection name.
+
+        Only implemented by drivers that support a native document API (e.g.
+        ArangoDB).  The default raises ``NotImplementedError`` so that other
+        drivers do not need to override this method.
+        """
+        raise NotImplementedError(
+            f'{type(self).__name__} does not implement get_collection'
+        )
+
 
 class QueryExecutor(ABC):
     """Slim interface for executing queries against a graph database.
@@ -39,3 +50,14 @@ class QueryExecutor(ABC):
 
     @abstractmethod
     async def execute_query(self, cypher_query_: str, **kwargs: Any) -> Any: ...
+
+    async def get_collection(self, name: str) -> Any:
+        """Return a native collection handle for the given collection name.
+
+        Only implemented by drivers that support a native document API (e.g.
+        ArangoDB).  The default raises ``NotImplementedError`` so that other
+        drivers do not need to override this method.
+        """
+        raise NotImplementedError(
+            f'{type(self).__name__} does not implement get_collection'
+        )

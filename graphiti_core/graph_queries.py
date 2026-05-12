@@ -26,6 +26,12 @@ INDEX_TO_LABEL_KUZU_MAPPING = {
 
 
 def get_range_indices(provider: GraphProvider) -> list[LiteralString]:
+    if provider == GraphProvider.ARANGODB:
+        # ArangoDB schema setup is handled entirely by
+        # ArangoDBGraphMaintenanceOperations.build_indices_and_constraints;
+        # no Cypher index queries are executed.
+        return []
+
     if provider == GraphProvider.FALKORDB:
         return [
             # Entity node
@@ -83,6 +89,11 @@ def get_range_indices(provider: GraphProvider) -> list[LiteralString]:
 
 
 def get_fulltext_indices(provider: GraphProvider) -> list[LiteralString]:
+    if provider == GraphProvider.ARANGODB:
+        # ArangoDB fulltext search uses ArangoSearch views, not index-procedure
+        # queries.  Views are created in build_indices_and_constraints.
+        return []
+
     if provider == GraphProvider.FALKORDB:
         from typing import cast
 
@@ -141,6 +152,12 @@ def get_fulltext_indices(provider: GraphProvider) -> list[LiteralString]:
 
 
 def get_nodes_query(name: str, query: str, limit: int, provider: GraphProvider) -> str:
+    if provider == GraphProvider.ARANGODB:
+        raise NotImplementedError(
+            'ArangoDB fulltext node search is handled by ArangoDBSearchOperations, '
+            'not by get_nodes_query().'
+        )
+
     if provider == GraphProvider.FALKORDB:
         label = NEO4J_TO_FALKORDB_MAPPING[name]
         return f"CALL db.idx.fulltext.queryNodes('{label}', {query})"
@@ -153,6 +170,12 @@ def get_nodes_query(name: str, query: str, limit: int, provider: GraphProvider) 
 
 
 def get_vector_cosine_func_query(vec1, vec2, provider: GraphProvider) -> str:
+    if provider == GraphProvider.ARANGODB:
+        raise NotImplementedError(
+            'ArangoDB vector similarity search uses APPROX_NEAR_COSINE() via '
+            'ArangoDBSearchOperations, not get_vector_cosine_func_query().'
+        )
+
     if provider == GraphProvider.FALKORDB:
         # FalkorDB uses a different syntax for regular cosine similarity and Neo4j uses normalized cosine similarity
         return f'(2 - vec.cosineDistance({vec1}, vecf32({vec2})))/2'
@@ -164,6 +187,12 @@ def get_vector_cosine_func_query(vec1, vec2, provider: GraphProvider) -> str:
 
 
 def get_relationships_query(name: str, limit: int, provider: GraphProvider) -> str:
+    if provider == GraphProvider.ARANGODB:
+        raise NotImplementedError(
+            'ArangoDB fulltext edge search is handled by ArangoDBSearchOperations, '
+            'not by get_relationships_query().'
+        )
+
     if provider == GraphProvider.FALKORDB:
         label = NEO4J_TO_FALKORDB_MAPPING[name]
         return f"CALL db.idx.fulltext.queryRelationships('{label}', $query)"
