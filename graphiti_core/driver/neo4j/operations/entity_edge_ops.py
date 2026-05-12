@@ -252,3 +252,24 @@ class Neo4jEntityEdgeOperations(EntityEdgeOperations):
         for edge in edges:
             if edge.uuid in embedding_map:
                 edge.fact_embedding = embedding_map[edge.uuid]
+
+    async def get_duplicate_relationships(
+        self,
+        executor: QueryExecutor,
+        source_target_pairs: list[tuple[str, str]],
+    ) -> list[tuple[str, str]]:
+        if not source_target_pairs:
+            return []
+        query = """
+            UNWIND $duplicate_node_uuids AS duplicate_tuple
+            MATCH (n:Entity {uuid: duplicate_tuple[0]})-[r:RELATES_TO {name: 'IS_DUPLICATE_OF'}]->(m:Entity {uuid: duplicate_tuple[1]})
+            RETURN DISTINCT
+                n.uuid AS source_uuid,
+                m.uuid AS target_uuid
+        """
+        records, _, _ = await executor.execute_query(
+            query,
+            duplicate_node_uuids=list(source_target_pairs),
+            routing_='r',
+        )
+        return [(r['source_uuid'], r['target_uuid']) for r in records]

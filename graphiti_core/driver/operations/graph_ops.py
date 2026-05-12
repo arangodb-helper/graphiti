@@ -75,3 +75,10 @@ class GraphMaintenanceOperations(ABC):
         executor: QueryExecutor,
         nodes: list[EntityNode],
     ) -> list[CommunityNode]: ...
+
+    @abstractmethod
+    async def count_entity_mentions(
+        self,
+        executor: QueryExecutor,
+        entity_uuid: str,
+    ) -> int: ...

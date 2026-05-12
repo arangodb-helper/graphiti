@@ -250,3 +250,24 @@ class NeptuneEntityEdgeOperations(EntityEdgeOperations):
         for edge in edges:
             if edge.uuid in embedding_map:
                 edge.fact_embedding = embedding_map[edge.uuid]
+
+    async def get_duplicate_relationships(
+        self,
+        executor: QueryExecutor,
+        source_target_pairs: list[tuple[str, str]],
+    ) -> list[tuple[str, str]]:
+        if not source_target_pairs:
+            return []
+        duplicate_nodes = [{'source': src, 'target': dst} for src, dst in source_target_pairs]
+        query = """
+            UNWIND $duplicate_node_uuids AS duplicate_tuple
+            MATCH (n:Entity {uuid: duplicate_tuple.source})-[r:RELATES_TO {name: 'IS_DUPLICATE_OF'}]->(m:Entity {uuid: duplicate_tuple.target})
+            RETURN DISTINCT
+                n.uuid AS source_uuid,
+                m.uuid AS target_uuid
+        """
+        records, _, _ = await executor.execute_query(
+            query,
+            duplicate_node_uuids=duplicate_nodes,
+        )
+        return [(r['source_uuid'], r['target_uuid']) for r in records]

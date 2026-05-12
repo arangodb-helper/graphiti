@@ -361,26 +361,33 @@ class Graphiti:
         SagaNode
             The existing or newly created saga node.
         """
-        from graphiti_core.helpers import parse_db_date
-
-        records, _, _ = await self.driver.execute_query(
-            """
-            MATCH (s:Saga {name: $name, group_id: $group_id})
-            RETURN s.uuid AS uuid, s.name AS name, s.group_id AS group_id, s.created_at AS created_at
-            """,
-            name=saga_name,
-            group_id=group_id,
-            routing_='r',
-        )
-
-        if records:
-            record = records[0]
-            return SagaNode(
-                uuid=record['uuid'],
-                name=record['name'],
-                group_id=record['group_id'],
-                created_at=parse_db_date(record['created_at']),  # type: ignore
+        if self.driver.saga_node_ops is not None:
+            existing = await self.driver.saga_node_ops.get_by_name_and_group(
+                self.driver, saga_name, group_id
             )
+            if existing is not None:
+                return existing
+        else:
+            from graphiti_core.helpers import parse_db_date
+
+            records, _, _ = await self.driver.execute_query(
+                """
+                MATCH (s:Saga {name: $name, group_id: $group_id})
+                RETURN s.uuid AS uuid, s.name AS name, s.group_id AS group_id, s.created_at AS created_at
+                """,
+                name=saga_name,
+                group_id=group_id,
+                routing_='r',
+            )
+
+            if records:
+                record = records[0]
+                return SagaNode(
+                    uuid=record['uuid'],
+                    name=record['name'],
+                    group_id=record['group_id'],
+                    created_at=parse_db_date(record['created_at']),  # type: ignore
+                )
 
         saga = SagaNode(name=saga_name, group_id=group_id, created_at=now)
         await saga.save(self.driver)
@@ -1728,12 +1735,18 @@ class Graphiti:
         # We should delete all nodes that are only mentioned in the deleted episode
         nodes_to_delete: list[EntityNode] = []
         for node in nodes:
-            query: LiteralString = 'MATCH (e:Episodic)-[:MENTIONS]->(n:Entity {uuid: $uuid}) RETURN count(*) AS episode_count'
-            records, _, _ = await self.driver.execute_query(query, uuid=node.uuid, routing_='r')
-
-            for record in records:
-                if record['episode_count'] == 1:
+            if self.driver.graph_ops is not None:
+                episode_count = await self.driver.graph_ops.count_entity_mentions(
+                    self.driver, node.uuid
+                )
+                if episode_count == 1:
                     nodes_to_delete.append(node)
+            else:
+                query: LiteralString = 'MATCH (e:Episodic)-[:MENTIONS]->(n:Entity {uuid: $uuid}) RETURN count(*) AS episode_count'
+                records, _, _ = await self.driver.execute_query(query, uuid=node.uuid, routing_='r')
+                for record in records:
+                    if record['episode_count'] == 1:
+                        nodes_to_delete.append(node)
 
         await Edge.delete_by_uuids(self.driver, [edge.uuid for edge in edges_to_delete])
         await Node.delete_by_uuids(self.driver, [node.uuid for node in nodes_to_delete])

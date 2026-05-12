@@ -86,3 +86,11 @@ class SagaNodeOperations(ABC):
         limit: int | None = None,
         uuid_cursor: str | None = None,
     ) -> list[SagaNode]: ...
+
+    @abstractmethod
+    async def get_by_name_and_group(
+        self,
+        executor: QueryExecutor,
+        name: str,
+        group_id: str,
+    ) -> SagaNode | None: ...

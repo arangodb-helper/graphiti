@@ -106,3 +106,10 @@ class EntityEdgeOperations(ABC):
         edges: list[EntityEdge],
         batch_size: int = 100,
     ) -> None: ...
+
+    @abstractmethod
+    async def get_duplicate_relationships(
+        self,
+        executor: QueryExecutor,
+        source_target_pairs: list[tuple[str, str]],
+    ) -> list[tuple[str, str]]: ...
