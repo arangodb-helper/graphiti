@@ -1004,6 +1004,9 @@ dependencies = [
 anthropic = [
     { name = "anthropic" },
 ]
+arangodb = [
+    { name = "python-arango-async" },
+]
 dev = [
     { name = "anthropic" },
     { name = "boto3" },
@@ -1024,6 +1027,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-xdist" },
+    { name = "python-arango-async" },
     { name = "ruff" },
     { name = "sentence-transformers" },
     { name = "transformers" },
@@ -1103,6 +1107,8 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3.3" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24.0" },
     { name = "pytest-xdist", marker = "extra == 'dev'", specifier = ">=3.6.1" },
+    { name = "python-arango-async", marker = "extra == 'arangodb'", specifier = ">=1.1.2" },
+    { name = "python-arango-async", marker = "extra == 'dev'", specifier = ">=1.1.2" },
     { name = "python-dotenv", specifier = ">=1.0.1" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.7.1" },
     { name = "sentence-transformers", marker = "extra == 'dev'", specifier = ">=3.2.1" },
@@ -1112,7 +1118,7 @@ requires-dist = [
     { name = "voyageai", marker = "extra == 'dev'", specifier = ">=0.2.3" },
     { name = "voyageai", marker = "extra == 'voyageai'", specifier = ">=0.2.3" },
 ]
-provides-extras = ["anthropic", "groq", "google-genai", "kuzu", "falkordb", "voyageai", "gliner2", "neo4j-opensearch", "sentence-transformers", "neptune", "tracing", "dev"]
+provides-extras = ["anthropic", "groq", "google-genai", "kuzu", "falkordb", "voyageai", "gliner2", "neo4j-opensearch", "arangodb", "sentence-transformers", "neptune", "tracing", "dev"]
 
 [[package]]
 name = "groq"
@@ -3468,6 +3474,18 @@ wheels = [
 ]
 
 [[package]]
+name = "pyjwt"
+version = "2.12.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "typing-extensions", marker = "python_full_version < '3.11'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c2/27/a3b6e5bf6ff856d2509292e95c8f57f0df7017cf5394921fc4e4ef40308a/pyjwt-2.12.1.tar.gz", hash = "sha256:c74a7a2adf861c04d002db713dd85f84beb242228e671280bf709d765b03672b", size = 102564, upload-time = "2026-03-13T19:27:37.25Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e5/7a/8dd906bd22e79e47397a61742927f6747fe93242ef86645ee9092e610244/pyjwt-2.12.1-py3-none-any.whl", hash = "sha256:28ca37c070cad8ba8cd9790cd940535d40274d22f80ab87f3ac6a713e6e8454c", size = 29726, upload-time = "2026-03-13T19:27:35.677Z" },
+]
+
+[[package]]
 name = "pyright"
 version = "1.1.408"
 source = { registry = "https://pypi.org/simple" }
@@ -3523,6 +3541,21 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/78/b4/439b179d1ff526791eb921115fca8e44e596a13efeda518b9d845a619450/pytest_xdist-3.8.0.tar.gz", hash = "sha256:7e578125ec9bc6050861aa93f2d59f1d8d085595d6551c2c90b6f4fad8d3a9f1", size = 88069, upload-time = "2025-07-01T13:30:59.346Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ca/31/d4e37e9e550c2b92a9cbc2e4d0b7420a27224968580b5a447f420847c975/pytest_xdist-3.8.0-py3-none-any.whl", hash = "sha256:202ca578cfeb7370784a8c33d6d05bc6e13b4f25b5053c30a152269fd10f0b88", size = 46396, upload-time = "2025-07-01T13:30:56.632Z" },
+]
+
+[[package]]
+name = "python-arango-async"
+version = "1.2.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "aiohttp" },
+    { name = "multidict" },
+    { name = "packaging" },
+    { name = "pyjwt" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b6/fd/a8ab79b291e128306895dcdc6fae64061a9380e1df8bb87a99af51a6475d/python_arango_async-1.2.2.tar.gz", hash = "sha256:2a6b799c887f5bb4190347fbe97737b3f6515b7d59c44dcbaf18df1cd9b3e108", size = 258715, upload-time = "2026-04-13T10:29:11.869Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e2/b3/64882de21ca8ff162962e37ed133eefe83a7ae47b6b17ca9ad4bdcbf66d3/python_arango_async-1.2.2-py3-none-any.whl", hash = "sha256:d01cdd5bd3036a65e027a58d84641cb4e5fb55635e96afb7e4639006f940c2e9", size = 101992, upload-time = "2026-04-13T10:29:10.427Z" },
 ]
 
 [[package]]

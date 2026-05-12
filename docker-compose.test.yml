@@ -1,4 +1,20 @@
 services:
+  arangodb:
+    image: arangodb:3.12
+    ports:
+      - "8529:8529"
+    environment:
+      - ARANGO_NO_AUTH=1
+    # --vector-index=true enables the experimental IVF vector index feature
+    # (ArangoDB 3.12+).  Without this flag APPROX_NEAR_COSINE() is unavailable.
+    command: ["arangod", "--vector-index=true"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8529/_api/version"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
   graph:
     image: graphiti-service:${GITHUB_SHA}
     ports:

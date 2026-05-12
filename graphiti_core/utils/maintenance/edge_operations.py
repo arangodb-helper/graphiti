@@ -834,7 +834,11 @@ async def filter_existing_duplicate_of_edges(
         (source.uuid, target.uuid): (source, target) for source, target in duplicates_node_tuples
     }
 
-    if driver.provider == GraphProvider.NEPTUNE:
+    if driver.entity_edge_ops is not None:
+        existing_pairs = await driver.entity_edge_ops.get_duplicate_relationships(
+            driver, list(duplicate_nodes_map.keys())
+        )
+    elif driver.provider == GraphProvider.NEPTUNE:
         query: LiteralString = """
             UNWIND $duplicate_node_uuids AS duplicate_tuple
             MATCH (n:Entity {uuid: duplicate_tuple.source})-[r:RELATES_TO {name: 'IS_DUPLICATE_OF'}]->(m:Entity {uuid: duplicate_tuple.target})
@@ -842,17 +846,14 @@ async def filter_existing_duplicate_of_edges(
                 n.uuid AS source_uuid,
                 m.uuid AS target_uuid
         """
-
         duplicate_nodes = [
             {'source': source.uuid, 'target': target.uuid}
             for source, target in duplicates_node_tuples
         ]
-
         records, _, _ = await driver.execute_query(
-            query,
-            duplicate_node_uuids=duplicate_nodes,
-            routing_='r',
+            query, duplicate_node_uuids=duplicate_nodes, routing_='r'
         )
+        existing_pairs = [(r['source_uuid'], r['target_uuid']) for r in records]
     else:
         if driver.provider == GraphProvider.KUZU:
             query = """
@@ -872,17 +873,14 @@ async def filter_existing_duplicate_of_edges(
                     m.uuid AS target_uuid
             """
             duplicate_node_uuids = list(duplicate_nodes_map.keys())
-
         records, _, _ = await driver.execute_query(
-            query,
-            duplicate_node_uuids=duplicate_node_uuids,
-            routing_='r',
+            query, duplicate_node_uuids=duplicate_node_uuids, routing_='r'
         )
+        existing_pairs = [(r['source_uuid'], r['target_uuid']) for r in records]
 
     # Remove duplicates that already have the IS_DUPLICATE_OF edge
-    for record in records:
-        duplicate_tuple = (record.get('source_uuid'), record.get('target_uuid'))
-        if duplicate_nodes_map.get(duplicate_tuple):
-            duplicate_nodes_map.pop(duplicate_tuple)
+    for pair in existing_pairs:
+        if pair in duplicate_nodes_map:
+            duplicate_nodes_map.pop(pair)
 
     return list(duplicate_nodes_map.values())

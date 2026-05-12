@@ -29,6 +29,10 @@ def _validate_entity_labels(labels: str | list[str]) -> list[str]:
 
 def get_episode_node_save_query(provider: GraphProvider) -> str:
     match provider:
+        case GraphProvider.ARANGODB:
+            raise NotImplementedError(
+                'ArangoDB episode save is handled by ArangoDBEpisodeNodeOperations.'
+            )
         case GraphProvider.NEPTUNE:
             return """
                 MERGE (n:Episodic {uuid: $uuid})
@@ -68,6 +72,10 @@ def get_episode_node_save_query(provider: GraphProvider) -> str:
 
 def get_episode_node_save_bulk_query(provider: GraphProvider) -> str:
     match provider:
+        case GraphProvider.ARANGODB:
+            raise NotImplementedError(
+                'ArangoDB bulk episode save is handled by ArangoDBEpisodeNodeOperations.'
+            )
         case GraphProvider.NEPTUNE:
             return """
                 UNWIND $episodes AS episode
@@ -139,6 +147,10 @@ def get_entity_node_save_query(provider: GraphProvider, labels: str, has_aoss: b
     labels = ':'.join(validated_labels)
 
     match provider:
+        case GraphProvider.ARANGODB:
+            raise NotImplementedError(
+                'ArangoDB entity node save is handled by ArangoDBEntityNodeOperations.'
+            )
         case GraphProvider.FALKORDB:
             return f"""
                 MERGE (n:Entity {{uuid: $entity_data.uuid}})
@@ -198,6 +210,10 @@ def get_entity_node_save_bulk_query(
         _validate_entity_labels(node.get('labels', []))
 
     match provider:
+        case GraphProvider.ARANGODB:
+            raise NotImplementedError(
+                'ArangoDB bulk entity node save is handled by ArangoDBEntityNodeOperations.'
+            )
         case GraphProvider.FALKORDB:
             queries = []
             for node in nodes:
@@ -269,6 +285,11 @@ def get_entity_node_save_bulk_query(
 
 def get_entity_node_return_query(provider: GraphProvider) -> str:
     # `name_embedding` is not returned by default and must be loaded manually using `load_name_embedding()`.
+    if provider == GraphProvider.ARANGODB:
+        raise NotImplementedError(
+            'ArangoDB entity node return is handled by the ArangoDBEntityNodeOperations RETURN fragment.'
+        )
+
     if provider == GraphProvider.KUZU:
         return """
             n.uuid AS uuid,
@@ -293,6 +314,10 @@ def get_entity_node_return_query(provider: GraphProvider) -> str:
 
 def get_community_node_save_query(provider: GraphProvider) -> str:
     match provider:
+        case GraphProvider.ARANGODB:
+            raise NotImplementedError(
+                'ArangoDB community node save is handled by ArangoDBCommunityNodeOperations.'
+            )
         case GraphProvider.FALKORDB:
             return """
                 MERGE (n:Community {uuid: $uuid})
@@ -347,6 +372,10 @@ COMMUNITY_NODE_RETURN_NEPTUNE = """
 
 def get_saga_node_save_query(provider: GraphProvider) -> str:
     match provider:
+        case GraphProvider.ARANGODB:
+            raise NotImplementedError(
+                'ArangoDB saga node save is handled by ArangoDBSagaNodeOperations.'
+            )
         case GraphProvider.KUZU:
             return """
                 MERGE (n:Saga {uuid: $uuid})

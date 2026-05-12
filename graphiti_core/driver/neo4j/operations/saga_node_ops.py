@@ -188,3 +188,23 @@ class Neo4jSagaNodeOperations(SagaNodeOperations):
             routing_='r',
         )
         return [_saga_node_from_record(r) for r in records]
+
+    async def get_by_name_and_group(
+        self,
+        executor: QueryExecutor,
+        name: str,
+        group_id: str,
+    ) -> SagaNode | None:
+        query = (
+            """
+            MATCH (s:Saga {name: $name, group_id: $group_id})
+            RETURN
+            """
+            + SAGA_NODE_RETURN
+        )
+        records, _, _ = await executor.execute_query(
+            query, name=name, group_id=group_id, routing_='r'
+        )
+        if not records:
+            return None
+        return _saga_node_from_record(records[0])

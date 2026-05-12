@@ -28,6 +28,11 @@ EPISODIC_EDGE_SAVE = """
 
 
 def get_episodic_edge_save_bulk_query(provider: GraphProvider) -> str:
+    if provider == GraphProvider.ARANGODB:
+        raise NotImplementedError(
+            'ArangoDB episodic edge save is handled by ArangoDBEpisodicEdgeOperations.'
+        )
+
     if provider == GraphProvider.KUZU:
         return """
             MATCH (episode:Episodic {uuid: $source_node_uuid})
@@ -62,6 +67,10 @@ EPISODIC_EDGE_RETURN = """
 
 def get_entity_edge_save_query(provider: GraphProvider, has_aoss: bool = False) -> str:
     match provider:
+        case GraphProvider.ARANGODB:
+            raise NotImplementedError(
+                'ArangoDB entity edge save is handled by ArangoDBEntityEdgeOperations.'
+            )
         case GraphProvider.FALKORDB:
             return """
                 MATCH (source:Entity {uuid: $edge_data.source_uuid})
@@ -124,6 +133,10 @@ def get_entity_edge_save_query(provider: GraphProvider, has_aoss: bool = False) 
 
 def get_entity_edge_save_bulk_query(provider: GraphProvider, has_aoss: bool = False) -> str:
     match provider:
+        case GraphProvider.ARANGODB:
+            raise NotImplementedError(
+                'ArangoDB bulk entity edge save is handled by ArangoDBEntityEdgeOperations.'
+            )
         case GraphProvider.FALKORDB:
             return """
                 UNWIND $entity_edges AS edge
@@ -189,6 +202,11 @@ def get_entity_edge_save_bulk_query(provider: GraphProvider, has_aoss: bool = Fa
 def get_entity_edge_return_query(provider: GraphProvider) -> str:
     # `fact_embedding` is not returned by default and must be manually loaded using `load_fact_embedding()`.
 
+    if provider == GraphProvider.ARANGODB:
+        raise NotImplementedError(
+            'ArangoDB entity edge return is handled by the ArangoDBEntityEdgeOperations RETURN fragment.'
+        )
+
     if provider == GraphProvider.NEPTUNE:
         return """
         e.uuid AS uuid,
@@ -226,6 +244,10 @@ def get_entity_edge_return_query(provider: GraphProvider) -> str:
 
 def get_community_edge_save_query(provider: GraphProvider) -> str:
     match provider:
+        case GraphProvider.ARANGODB:
+            raise NotImplementedError(
+                'ArangoDB community edge save is handled by ArangoDBCommunityEdgeOperations.'
+            )
         case GraphProvider.FALKORDB:
             return """
                 MATCH (community:Community {uuid: $community_uuid})

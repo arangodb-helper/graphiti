@@ -228,3 +228,14 @@ class NeptuneGraphMaintenanceOperations(GraphMaintenanceOperations):
         )
 
         return [community_node_from_record(r) for r in records]
+
+    async def count_entity_mentions(
+        self,
+        executor: QueryExecutor,
+        entity_uuid: str,
+    ) -> int:
+        query = 'MATCH (e:Episodic)-[:MENTIONS]->(n:Entity {uuid: $uuid}) RETURN count(*) AS episode_count'
+        records, _, _ = await executor.execute_query(query, uuid=entity_uuid)
+        if not records:
+            return 0
+        return records[0]['episode_count']
